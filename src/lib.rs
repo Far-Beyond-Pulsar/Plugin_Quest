@@ -5,8 +5,10 @@
 //! picks the headsets out of what `adb` sees. What makes a build run in VR
 //! rather than as a flat panel is [`vr`]'s: the project's choice
 //! (`project.quest`), the OpenXR loader and the immersive app's manifest.
+//! [`install`] puts the loader in a project when the user asks for it.
 
 mod headsets;
+mod install;
 mod vr;
 
 use std::path::{Path, PathBuf};
@@ -57,22 +59,7 @@ fn handles(platform: TargetPlatform) -> bool {
 /// Android's, and the loader a VR build carries.
 fn requirements(context: &TargetContext<'_>) -> Vec<Requirement> {
     let mut requirements = platform_android_api::sdk::requirements(context);
-    const LOADER: &str = "OpenXR loader";
-    match vr::build(context.project_root) {
-        Ok(vr::Build::Headset { loader }) => {
-            requirements.push(Requirement::met(LOADER, loader.display().to_string()))
-        }
-        Ok(vr::Build::Flat { why: Some(why) }) => requirements.push(Requirement::unknown(
-            LOADER,
-            format!("the build is a flat panel, not VR: {why}"),
-        )),
-        Ok(vr::Build::Flat { why: None }) => {}
-        Err(problem) => requirements.push(Requirement::missing(
-            LOADER,
-            problem,
-            "add the loader, or change Project Settings, Quest, Runs As",
-        )),
-    }
+    requirements.extend(vr::loader_requirement(context.project_root));
     requirements
 }
 

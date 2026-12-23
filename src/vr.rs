@@ -2,11 +2,9 @@
 //! package has to carry, and what an immersive app's manifest says.
 //!
 //! The loader is Khronos's Android OpenXR loader (`libopenxr_loader.so`,
-//! Apache-2.0), which the engine does not ship: take `arm64-v8a/`
-//! `libopenxr_loader.so` out of the `org.khronos.openxr:openxr_loader_for_android`
-//! package on Maven Central (an `.aar`, which is a zip; built from
-//! <https://github.com/KhronosGroup/OpenXR-SDK-Source>) and put it in the
-//! project at [`DEFAULT_LOADER`].
+//! Apache-2.0), which the engine does not ship: the build window offers to
+//! install it into the project ([`crate::install`]), at [`DEFAULT_LOADER`] or
+//! the path the project sets. The user may put it there themselves.
 
 use std::path::{Path, PathBuf};
 
@@ -15,7 +13,10 @@ use engine_state::settings::{
     ConfigManager, ConfigValue, DropdownOption, FieldType, NamespaceSchema, SchemaEntry, Validator,
     global_config,
 };
+use pulsar_platforms::Requirement;
 use toml::{Table, Value};
+
+use crate::install;
 
 const NAMESPACE: &str = "project";
 const OWNER: &str = "quest";
@@ -84,23 +85,63 @@ fn from_config(config: &ConfigManager) -> (Mode, String) {
     )
 }
 
+/// Where the loader of the project at `root` is, or would be.
+fn loader_path(root: &Path, set: &str) -> PathBuf {
+    root.join(if set.is_empty() { DEFAULT_LOADER } else { set })
+}
+
+fn exists(loader: &Path) -> bool {
+    virtual_fs::exists(loader).unwrap_or(false)
+}
+
 /// What to build for the project at `root`.
 pub fn build(root: &Path) -> Result<Build, String> {
-    let (mode, loader) = chosen();
-    let loader = root.join(if loader.is_empty() {
-        DEFAULT_LOADER
-    } else {
-        &loader
-    });
-    let found = virtual_fs::exists(&loader).unwrap_or(false);
+    let (mode, set) = chosen();
+    let loader = loader_path(root, &set);
+    let found = exists(&loader);
     decide(mode, loader, found)
+}
+
+/// What the build window says of the loader of the project at `root`.
+pub fn loader_requirement(root: &Path) -> Option<Requirement> {
+    let (mode, set) = chosen();
+    requirement_for(mode, loader_path(root, &set))
+}
+
+/// [`loader_requirement`] of a choice; none for a flat build asked for. A
+/// loader that is not there is offered for install.
+pub(crate) fn requirement_for(mode: Mode, loader: PathBuf) -> Option<Requirement> {
+    const NAME: &str = "OpenXR loader";
+    let found = exists(&loader);
+    let installable = !found && is_loader_name(&loader);
+    let requirement = match decide(mode, loader.clone(), found) {
+        Ok(Build::Headset { loader }) => Requirement::met(NAME, loader.display().to_string()),
+        Ok(Build::Flat { why: Some(why) }) => {
+            Requirement::unknown(NAME, format!("the build is a flat panel, not VR: {why}"))
+        }
+        Ok(Build::Flat { why: None }) => return None,
+        Err(problem) => Requirement::missing(
+            NAME,
+            problem,
+            "install it here, add it yourself, or change Project Settings, Quest, Runs As",
+        ),
+    };
+    Some(if installable {
+        requirement.with_install(install::offer(loader))
+    } else {
+        requirement
+    })
+}
+
+fn is_loader_name(path: &Path) -> bool {
+    path.file_name().is_some_and(|name| name == LOADER_NAME)
 }
 
 fn decide(mode: Mode, loader: PathBuf, found: bool) -> Result<Build, String> {
     if mode == Mode::Flat {
         return Ok(Build::Flat { why: None });
     }
-    if loader.file_name().is_none_or(|name| name != LOADER_NAME) {
+    if !is_loader_name(&loader) {
         return Err(format!(
             "The OpenXR loader has to be a file named {LOADER_NAME}: {} is not (Project \
              Settings, Quest, OpenXR Loader)",
