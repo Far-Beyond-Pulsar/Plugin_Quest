@@ -16,6 +16,12 @@ dll = ["dep:plugin_editor_api", "plugin_editor_api/editor", "plugin_editor_api/s
 
 [dependencies]
 pulsar_plugins = { workspace = true }
+# The project's Quest settings (`project.quest`), and the files they name.
+pulsar_settings = { workspace = true }
+engine_state = { workspace = true }
+engine_fs = { workspace = true }
+# The manifest `cargo-apk` is told.
+toml = { workspace = true }
 # The platform contract this implements.
 pulsar_platforms = { workspace = true }
 plugin_editor_api = { workspace = true, optional = true }

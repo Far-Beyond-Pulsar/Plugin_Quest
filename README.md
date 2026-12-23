@@ -3,3 +3,10 @@
 Meta Quest headsets as a build target: SDK and NDK checks, build settings, connected headsets and installing on them
 
 `pulsar.platform_quest`: a target platform plugin for the Pulsar engine. Pulsar-Native vendors this repository at `plugins/vendor/platform_quest`; it builds only inside a Pulsar-Native checkout.
+
+## VR
+
+A Quest build runs in VR when the project holds Khronos's Android OpenXR loader, which the engine does not ship: the
+`arm64-v8a/libopenxr_loader.so` of `org.khronos.openxr:openxr_loader_for_android` on Maven Central (Apache-2.0,
+source <https://github.com/KhronosGroup/OpenXR-SDK-Source>), put at `platforms/quest/libs/arm64-v8a/`. Project
+Settings, Quest, sets whether to use it ("Runs As") and where it is. Without it the build is the flat Android app.
