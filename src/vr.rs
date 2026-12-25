@@ -297,43 +297,50 @@ pub fn immersive(android: &mut Table) {
 
 /// Register `project.quest`.
 pub fn register(config: &'static ConfigManager) {
-    let schema = NamespaceSchema::new("Quest", "How the game is built for Meta Quest headsets")
-        .setting(
-            MODE,
-            SchemaEntry::new(
-                "How a Quest build runs. In VR needs Khronos's Android OpenXR loader in the \
-                 project; Automatic is VR when the loader is there and a flat panel otherwise",
-                Mode::Auto.value(),
-            )
-            .label("Runs As")
-            .page("VR")
-            .field_type(FieldType::Dropdown {
-                options: vec![
-                    DropdownOption::new("Automatic", Mode::Auto.value()),
-                    DropdownOption::new("VR", Mode::Vr.value()),
-                    DropdownOption::new("Flat 2D panel", Mode::Flat.value()),
-                ],
-            })
-            .validator(Validator::StringOneOf(
-                [Mode::Auto, Mode::Vr, Mode::Flat]
-                    .map(|mode| mode.value().to_owned())
-                    .to_vec(),
-            )),
+    let schema = NamespaceSchema::new(
+        "Quest",
+        "How the game is built for Meta Quest headsets",
+    )
+    .setting(
+        MODE,
+        SchemaEntry::new(
+            "How a Quest build runs. In VR needs Khronos's Android OpenXR loader in the project; Automatic is VR when the loader is there and a flat panel otherwise",
+            Mode::Auto.value(),
         )
-        .setting(
-            LOADER,
-            SchemaEntry::new(
-                "Khronos's Android OpenXR loader (libopenxr_loader.so, arm64-v8a), relative to \
-                 the project. Empty: platforms/quest/libs/arm64-v8a/libopenxr_loader.so",
-                ConfigValue::String(String::new()),
-            )
-            .label("OpenXR Loader")
-            .page("VR")
-            .field_type(FieldType::TextInput {
-                placeholder: Some(DEFAULT_LOADER.to_owned()),
-                multiline: false,
-            }),
-        );
+        .label("Runs As")
+        .page("VR")
+        .field_type(FieldType::Dropdown {
+            options: vec![
+                DropdownOption::new(
+                    "Automatic",
+                    Mode::Auto.value(),
+                ),
+                DropdownOption::new("VR", Mode::Vr.value()),
+                DropdownOption::new(
+                    "Flat 2D panel",
+                    Mode::Flat.value(),
+                ),
+            ],
+        })
+        .validator(Validator::StringOneOf(
+            [Mode::Auto, Mode::Vr, Mode::Flat]
+                .map(|mode| mode.value().to_owned())
+                .to_vec(),
+        )),
+    )
+    .setting(
+        LOADER,
+        SchemaEntry::new(
+            "Khronos's Android OpenXR loader (libopenxr_loader.so, arm64-v8a), relative to the project. Empty: platforms/quest/libs/arm64-v8a/libopenxr_loader.so",
+            ConfigValue::String(String::new()),
+        )
+        .label("OpenXR Loader")
+        .page("VR")
+        .field_type(FieldType::TextInput {
+            placeholder: Some(DEFAULT_LOADER.to_owned()),
+            multiline: false,
+        }),
+    );
     let _ = config.register(NAMESPACE, OWNER, schema);
 }
 

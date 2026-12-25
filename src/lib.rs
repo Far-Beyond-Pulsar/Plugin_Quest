@@ -7,6 +7,9 @@
 //! (`project.quest`), the OpenXR loader and the immersive app's manifest.
 //! [`install`] puts the loader in a project when the user asks for it.
 
+// The settings' text, in the Interface Language (`locales/`).
+rust_i18n::i18n!("locales", fallback = "en");
+
 mod headsets;
 mod install;
 mod vr;
@@ -28,6 +31,8 @@ const VR_ENTRY: pulsar_platforms::entry::Entry =
     platform_android_api::entry::headset_activity("quest");
 
 pub fn build(p: &mut pulsar_plugins::PluginBuilder) {
+    // Text registered in English, translated where shown (`locales/`).
+    pulsar_plugins::translations!(p);
     p.add(pulsar_plugins::PluginIcon {
         origin: p.origin(),
         format: pulsar_plugins::IconFormat::Svg,

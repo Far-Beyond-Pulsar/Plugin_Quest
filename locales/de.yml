@@ -1,0 +1,8 @@
+"Runs As": "Läuft als"
+"OpenXR Loader": "OpenXR-Loader"
+"VR": "VR"
+"How a Quest build runs. In VR needs Khronos's Android OpenXR loader in the project; Automatic is VR when the loader is there and a flat panel otherwise": "Wie ein Quest-Build läuft. „In VR“ benötigt den Android-OpenXR-Loader von Khronos im Projekt; „Automatisch“ ist VR, wenn der Loader vorhanden ist, sonst ein flaches Panel"
+"Khronos's Android OpenXR loader (libopenxr_loader.so, arm64-v8a), relative to the project. Empty: platforms/quest/libs/arm64-v8a/libopenxr_loader.so": "Der Android-OpenXR-Loader von Khronos (libopenxr_loader.so, arm64-v8a), relativ zum Projekt. Leer: platforms/quest/libs/arm64-v8a/libopenxr_loader.so"
+"How the game is built for Meta Quest headsets": "Wie das Spiel für Meta-Quest-Headsets gebaut wird"
+"Automatic": "Automatisch"
+"Flat 2D panel": "Flaches 2D-Panel"
