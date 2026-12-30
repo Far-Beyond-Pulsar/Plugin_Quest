@@ -156,7 +156,7 @@ mod tests {
         let loader = project.path().join(vr::DEFAULT_LOADER);
         let error = install(&loader, || Ok(package())).unwrap_err();
         assert!(error.contains("Refusing"), "{error}");
-        assert!(!loader.parent().unwrap().exists());
+        assert!(!virtual_fs::exists(loader.parent().unwrap()).unwrap_or(false));
     }
 
     #[test]
@@ -164,13 +164,14 @@ mod tests {
         let project = tempfile::tempdir().unwrap();
         let loader = project.path().join(vr::DEFAULT_LOADER);
         unpack(&package(), &loader).unwrap();
-        assert_eq!(std::fs::read(&loader).unwrap(), b"library");
+        assert_eq!(virtual_fs::read_file(&loader).unwrap(), b"library");
         let folder = loader.parent().unwrap();
-        let licence = std::fs::read_to_string(folder.join("libopenxr_loader.so.LICENSE")).unwrap();
+        let licence =
+            virtual_fs::read_to_string(&folder.join("libopenxr_loader.so.LICENSE")).unwrap();
         assert!(licence.contains("Apache-2.0") && licence.ends_with("the licence"));
-        assert!(!folder.join("libopenxr_loader.so.part").exists());
+        assert!(!virtual_fs::exists(&folder.join("libopenxr_loader.so.part")).unwrap_or(false));
 
-        std::fs::write(&loader, b"mine").unwrap();
+        virtual_fs::write_file(&loader, b"mine").unwrap();
         assert!(unpack(&package(), &loader).is_err());
         let mut asked = false;
         let error = install(&loader, || {
@@ -178,7 +179,7 @@ mod tests {
             Ok(package())
         });
         assert!(error.is_err() && !asked, "nothing is downloaded for it");
-        assert_eq!(std::fs::read(&loader).unwrap(), b"mine");
+        assert_eq!(virtual_fs::read_file(&loader).unwrap(), b"mine");
     }
 
     #[test]
@@ -186,7 +187,7 @@ mod tests {
         let project = tempfile::tempdir().unwrap();
         let loader = project.path().join("libopenxr_loader.so");
         assert!(notice(&loader).unwrap().contains("Apache License"));
-        std::fs::write(licence_beside(&loader), "mine").unwrap();
+        virtual_fs::write_file(&licence_beside(&loader), b"mine").unwrap();
         assert_eq!(notice(&loader).unwrap(), "mine");
     }
 
