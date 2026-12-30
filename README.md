@@ -12,3 +12,6 @@ writing the library and its licence; a file already there is not replaced. By ha
 `arm64-v8a/libopenxr_loader.so` of `org.khronos.openxr:openxr_loader_for_android` on Maven Central (Apache-2.0,
 source <https://github.com/KhronosGroup/OpenXR-SDK-Source>), put at `platforms/quest/libs/arm64-v8a/`. Project
 Settings, Quest, sets whether to use it ("Runs As") and where it is. Without it the build is the flat Android app.
+
+A VR package carries the loader's licence as `assets/licences/openxr_loader.txt`: the `libopenxr_loader.so.LICENSE`
+beside the loader, or Khronos's Apache-2.0 text when there is none.

@@ -5,7 +5,8 @@
 //! picks the headsets out of what `adb` sees. What makes a build run in VR
 //! rather than as a flat panel is [`vr`]'s: the project's choice
 //! (`project.quest`), the OpenXR loader and the immersive app's manifest.
-//! [`install`] puts the loader in a project when the user asks for it.
+//! [`install`] puts the loader in a project when the user asks for it, and says
+//! what a package carries of its licence.
 
 // The settings' text, in the Interface Language (`locales/`).
 rust_i18n::i18n!("locales", fallback = "en");
@@ -100,6 +101,7 @@ fn check_own_entry(root: &Path) -> Result<(), String> {
 async fn package(request: PackageRequest) -> Result<PathBuf, String> {
     let extras = match vr::build(&request.project_root)? {
         vr::Build::Headset { loader } => PackageExtras {
+            notices: vec![("openxr_loader.txt".to_owned(), install::notice(&loader)?)],
             libraries: vec![loader],
             manifest: Some(vr::immersive),
             launch_warning: Some("Wear the headset so that the game starts".to_owned()),

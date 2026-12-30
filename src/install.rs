@@ -19,6 +19,8 @@ const LICENCE: &str = "Apache-2.0";
 
 const LIBRARY_IN_AAR: &str = "jni/arm64-v8a/libopenxr_loader.so";
 const LICENCE_IN_AAR: &str = "META-INF/LICENSE";
+/// That licence, for a loader the project has without it.
+const BUNDLED_LICENCE: &str = include_str!("../licences/openxr_loader.txt");
 
 /// The offer to put the loader at `loader`.
 pub fn offer(loader: PathBuf) -> Install {
@@ -71,6 +73,26 @@ fn entry(package: &[u8], name: &str) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
+/// Where the licence of the loader at `loader` is kept.
+fn licence_beside(loader: &Path) -> PathBuf {
+    let mut name = loader.as_os_str().to_owned();
+    name.push(".LICENSE");
+    name.into()
+}
+
+/// What a package says of the licence of the loader it carries: the file beside
+/// `loader`, else the licence Khronos's loader is under.
+pub(crate) fn notice(loader: &Path) -> Result<String, String> {
+    let beside = licence_beside(loader);
+    if virtual_fs::exists(&beside).map_err(|error| failed(&beside, error))? {
+        return virtual_fs::read_to_string(&beside).map_err(|error| failed(&beside, error));
+    }
+    Ok(format!(
+        "libopenxr_loader.so is the Khronos OpenXR loader\n\
+         (https://github.com/KhronosGroup/OpenXR-SDK-Source, {LICENCE}):\n\n{BUNDLED_LICENCE}"
+    ))
+}
+
 /// Write the loader of `package` to `loader` and its licence beside it. The
 /// loader appears whole or not at all.
 fn unpack(package: &[u8], loader: &Path) -> Result<(), String> {
@@ -83,7 +105,7 @@ fn unpack(package: &[u8], loader: &Path) -> Result<(), String> {
     let name = name.to_string_lossy();
     virtual_fs::create_dir_all(folder).map_err(|error| failed(folder, error))?;
 
-    let beside = folder.join(format!("{name}.LICENSE"));
+    let beside = licence_beside(loader);
     if !virtual_fs::exists(&beside).map_err(|error| failed(&beside, error))? {
         let mut text = format!(
             "{name} is from {URL}\n(Khronos OpenXR SDK, \
@@ -134,7 +156,7 @@ mod tests {
         let loader = project.path().join(vr::DEFAULT_LOADER);
         let error = install(&loader, || Ok(package())).unwrap_err();
         assert!(error.contains("Refusing"), "{error}");
-        assert!(!loader.parent().unwrap().exists());
+        assert!(!virtual_fs::exists(loader.parent().unwrap()).unwrap_or(false));
     }
 
     #[test]
@@ -142,13 +164,14 @@ mod tests {
         let project = tempfile::tempdir().unwrap();
         let loader = project.path().join(vr::DEFAULT_LOADER);
         unpack(&package(), &loader).unwrap();
-        assert_eq!(std::fs::read(&loader).unwrap(), b"library");
+        assert_eq!(virtual_fs::read_file(&loader).unwrap(), b"library");
         let folder = loader.parent().unwrap();
-        let licence = std::fs::read_to_string(folder.join("libopenxr_loader.so.LICENSE")).unwrap();
+        let licence =
+            virtual_fs::read_to_string(&folder.join("libopenxr_loader.so.LICENSE")).unwrap();
         assert!(licence.contains("Apache-2.0") && licence.ends_with("the licence"));
-        assert!(!folder.join("libopenxr_loader.so.part").exists());
+        assert!(!virtual_fs::exists(&folder.join("libopenxr_loader.so.part")).unwrap_or(false));
 
-        std::fs::write(&loader, b"mine").unwrap();
+        virtual_fs::write_file(&loader, b"mine").unwrap();
         assert!(unpack(&package(), &loader).is_err());
         let mut asked = false;
         let error = install(&loader, || {
@@ -156,7 +179,16 @@ mod tests {
             Ok(package())
         });
         assert!(error.is_err() && !asked, "nothing is downloaded for it");
-        assert_eq!(std::fs::read(&loader).unwrap(), b"mine");
+        assert_eq!(virtual_fs::read_file(&loader).unwrap(), b"mine");
+    }
+
+    #[test]
+    fn a_package_has_the_licence_beside_the_loader_or_khronoss() {
+        let project = tempfile::tempdir().unwrap();
+        let loader = project.path().join("libopenxr_loader.so");
+        assert!(notice(&loader).unwrap().contains("Apache License"));
+        virtual_fs::write_file(&licence_beside(&loader), b"mine").unwrap();
+        assert_eq!(notice(&loader).unwrap(), "mine");
     }
 
     #[test]
