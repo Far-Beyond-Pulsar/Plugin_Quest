@@ -1,8 +1,21 @@
-# Plugin_Quest
+# Meta Quest
 
-Meta Quest headsets as a build target: SDK and NDK checks, build settings, connected headsets and installing on them
+Build your Pulsar game for Meta Quest headsets. The plugin finds connected headsets, installs the game on them, and makes the build run in VR when the project holds the OpenXR loader.
 
-`pulsar.platform_quest`: a target platform plugin for the Pulsar engine. Pulsar-Native vendors this repository at `plugins/vendor/platform_quest`; it builds only inside a Pulsar-Native checkout.
+## Getting started
+
+1. Open your project in the Pulsar editor.
+2. Open the arrow beside the build button, choose **Edit Configurations...** and select the Meta Quest platform.
+3. Accept the build window's offer to install the OpenXR loader if you want VR.
+4. Connect the headset, build and run, and wear the headset so that the game starts.
+
+## What you need
+
+- [Pulsar-Native](https://github.com/Far-Beyond-Pulsar/Pulsar-Native). The plugin comes with its source (`plugins/vendor/platform_quest`), so there is nothing else to download. It is on by default. To turn it off for a project, add `"pulsar.platform_quest" = false` under `[plugins]` in the project's `Pulsar.toml`.
+- The Android plugin (`pulsar.platform_android`), and what it needs: the Android SDK and NDK, a Java Development Kit and `cargo-apk`.
+- For VR, Khronos's Android OpenXR loader, which the engine does not ship.
+
+Meta Quest support is **experimental**: expect it to fail, and test on a real headset early.
 
 ## VR
 
@@ -15,3 +28,7 @@ Settings, Quest, sets whether to use it ("Runs As") and where it is. Without it 
 
 A VR package carries the loader's licence as `assets/licences/openxr_loader.txt`: the `libopenxr_loader.so.LICENSE`
 beside the loader, or Khronos's Apache-2.0 text when there is none.
+
+## For developers
+
+`pulsar.platform_quest` is a target platform plugin. Pulsar-Native vendors this repository as a git submodule at `plugins/vendor/platform_quest`. It builds only inside a Pulsar-Native checkout.
